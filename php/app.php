@@ -158,6 +158,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .d-rule { width: 60px; height: 1px; background: #c8432c; margin: 12px auto 10px; }
 .d-client b { font-family: var(--display); font-size: 17px; }
 .d-client div { font-size: 11.5px; }
+.d-client .d-cdati { font-size: 10.5px; color: #333; line-height: 1.35; }
 .d-meta { display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: 14px; row-gap: 3px; align-items: baseline; padding-top: 2px; }
 .d-meta .k { font-family: var(--ui); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #222; text-align: right; }
 .d-meta .v { font-size: 13px; }
@@ -424,7 +425,7 @@ const ALLERG = {
   "Arrosto di vitello con patate al forno": [8,11], "Arrosto di maiale con patate in tecia": [8,11],
   "Guancette brasate al vino rosso con polentina morbida": [6,8,11], "Pancetta in crosta con finocchi": [0,2,6],
   "Filetto di maiale alla Wellington con purè": [0,2,6,9], "Scaloppa di sedano rapa con salsa olandese": [0,2,6,8],
-  "Tiramisù": [0,2,6], "Panettone con crema inglese": [0,2,6], "Pannacotta con liquore al Terrano": [6,7,11],
+  "Orzotto radicchio e salsiccia": [0,6,8,11], "Verdure di stagione": [], "Tiramisù": [0,2,6], "Panettone con crema inglese": [0,2,6], "Pannacotta con liquore al Terrano": [6,7,11],
   "Salmone affumicato con crostini e burro": [0,3,6], "Tartare di manzo con crostini": [0,9], "Tartare di cervo con crostini": [0,9], "Tartare di tonno": [3,5,10],
   "Capasanta con finferli e beurre blanc": [6,11,13], "Seppie e calamari grigliati con puntarelle": [3,13], "Cosce di rana fritte su patate schiacciate e prezzemolo": [0,2],
   "Tagliolini al tartufo bianco": [0,2,6], "Gnocchi al ragù di mare": [0,1,2,3,8,11,13], "Risotto con scampi": [1,6,8,11], "Žlikrofi con cervo": [0,2,6,8,11],
@@ -575,7 +576,7 @@ function blankSections(){ return SECTIONS.map(([key,label]) => ({ key, label, su
 function blankQuote(){
   return {
     id: uid(), updated: Date.now(),
-    cliente: "", email: "", telefono: "", numero: "", data: todayISO(),
+    cliente: "", clienteDati: "", email: "", telefono: "", numero: "", data: todayISO(),
     oggetto: "Battesimo", dataEvento: "", oraInizio: "", orario: "",
     adulti: 20, bambini: 0, prezzoBambino: 15,
     opzioni: [{ prezzo: 50, label: "" }],
@@ -1124,6 +1125,7 @@ function renderEditor(){
         ${field("Cliente", "cliente", { ph: "Nome e cognome" })}
         ${field("Email", "email", { type: "email" })}
         ${field("Telefono", "telefono", { type: "tel", ph: "es. +39 333 123 4567" })}
+        ${field("Dati azienda (facoltativi: ragione sociale, indirizzo, P.IVA, una voce per riga)", "clienteDati", { textarea: true, rows: 3, full: true })}
         <label class="f" for="f_oggettoSel">Tipo di evento<select id="f_oggettoSel">${EVENT_TYPES.map(e => `<option ${!customEvent() && Q.oggetto === e ? "selected" : ""}>${esc(e)}</option>`).join("")}<option value="__altro" ${customEvent() ? "selected" : ""}>Altro (scrivi tu)…</option></select></label>
         ${customEvent() ? field("Scrivi il tipo di evento", "oggetto", { ph: "es. Festa dei nonni" }) : ""}
         ${field("Data evento", "dataEvento", { type: "date" })}
@@ -1460,7 +1462,7 @@ function renderDoc(q){
     </div>
     ${isNatale(q) ? `<div class="d-holly">${HOLLY}</div>` : `<div class="d-rule" aria-hidden="true"></div>`}
     <div class="d-head">
-      <div class="d-client"><span class="k2">${T.cliente.replace(/:\s*$/, "")}</span><b>${esc(q.cliente) || "&nbsp;"}</b>${q.email ? `<div>${esc(q.email)}</div>` : ""}${q.telefono ? `<div>${T.tel} ${esc(q.telefono)}</div>` : ""}</div>
+      <div class="d-client"><span class="k2">${T.cliente.replace(/:\s*$/, "")}</span><b>${esc(q.cliente) || "&nbsp;"}</b>${(q.clienteDati || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => `<div class="d-cdati">${esc(l)}</div>`).join("")}${q.email ? `<div>${esc(q.email)}</div>` : ""}${q.telefono ? `<div>${T.tel} ${esc(q.telefono)}</div>` : ""}</div>
       <div class="d-meta"><span class="k">${T.numero}</span><span class="v">${esc(q.numero)}</span><span class="k">${T.data.replace(/:\s*$/, "")}</span><span class="v">${T.date(q.data)}</span></div>
     </div>
     <div class="d-obj"><div><span class="k2">${T.oggetto}</span><b>${esc(q.oggetto)}</b></div>
