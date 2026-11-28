@@ -198,8 +198,9 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .p3 .a-sub { text-align: center; font-family: var(--ui); font-size: 8.5px; letter-spacing: .08em; text-transform: uppercase; color: #333; margin-bottom: 18px; }
 .a-tbl { border-collapse: collapse; width: 100%; font-size: 11px; table-layout: fixed; }
 .a-tbl th { font-family: var(--ui); font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #222; vertical-align: bottom; padding: 0 0 5px; border-bottom: 1px solid #222; }
-.a-tbl th.al { width: 24px; height: 92px; }
-.a-tbl th.al span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+.a-tbl th.al { width: 24px; height: 92px; position: relative; padding: 0; }
+/* rotated with a transform (html2canvas, used for the PDF, does not support writing-mode) */
+.a-tbl th.al span { position: absolute; left: 50%; bottom: 6px; display: block; line-height: 10px; white-space: nowrap; transform-origin: 0 0; transform: rotate(-90deg) translateY(-5px); }
 .a-tbl td { border-bottom: 0.5px solid #dcd8d3; padding: 4px 0; text-align: center; }
 .a-tbl td.n { text-align: left; padding-right: 8px; line-height: 1.3; }
 .a-tbl tr.g td { border-bottom: 0; padding-top: 10px; font-family: var(--display); font-weight: 700; font-size: 11.5px; text-align: left; color: #111; }
