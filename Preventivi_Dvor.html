@@ -586,7 +586,7 @@ function blankQuote(){
     vinoBott: { on: true, prezzo: 30, incluso: false, righe: [{ nome: "Piedimont Ribolla Metodo Classico 12 mesi", bott: 2, calici: "" }] },
     birra: { on: false, prezzo: 0, incluso: true, righe: [{ nome: "Birra alla spina Pilsner", bott: 1, calici: "" }] },
     aperitivi: { on: false, prezzo: 22, incluso: false, titolo: "", righe: [{ nome: "Caraffa Aperol spritz 1,5 L", bott: 2, calici: "" }] },
-    supplScelti: [], supplCustom: {}, allergeniPag: false, vinoSommelier: false, linkVini: "https://osteriadvor.com/vini.html", lang: "it", acconto: 50, accontoNoTorta: false, accontoLabel: "", accontoFisso: "", nota: "",
+    supplScelti: [], supplCustom: {}, supplPersone: "", allergeniPag: false, vinoSommelier: false, linkVini: "https://osteriadvor.com/vini.html", lang: "it", acconto: 50, accontoNoTorta: false, accontoLabel: "", accontoFisso: "", nota: "",
     termsKey: "eventi", terms: TERMS.eventi.terms, termsAfter: TERMS.eventi.after, allergie: ALLERGIE
   };
 }
@@ -874,11 +874,14 @@ function compute(q){
   // supplemento a persona (adulti) per i piatti con maggiorazione segnati come scelti
   const inMenu = new Set(q.sezioni.flatMap(s => s.items.map(i => i.trim())));
   const supp = (q.supplScelti || []).filter(n => inMenu.has(n)).reduce((a, n) => a + supOf(q, n), 0);
-  const sup = r2(supp * ad);
+  // supplemento contato su tutti gli adulti, o solo su quanti hanno scelto i piatti con supplemento
+  const supN = num(q.supplPersone) > 0 ? Math.min(num(q.supplPersone), ad) : ad;
+  const supParz = supN < ad ? supN : 0;
+  const sup = r2(supp * supN);
   const finale = food.map(f => r2(f + sup + bere + torta));
   const base = q.accontoNoTorta ? finale[0] - torta : finale[0];
   const acconto = r2(base * 0.5); // the deposit is always 50%
-  return { food, kg, torta, d, vini, aper, bere, supp, sup, finale, acconto };
+  return { food, kg, torta, d, vini, aper, bere, supp, supParz, sup, finale, acconto };
 }
 
 /* ================= Formatting ================= */
@@ -897,13 +900,13 @@ const L = {
     torte: "Torte:", torteTxt: e => `Ci riforniamo da un partner di pasticceria che offre qualsiasi tipo di torta<br>con disegni o stampe a un prezzo vantaggioso di ${e} euro al kg.`, grammi: g => `${g} grammi circa a persona`, prezzo: "Prezzo",
     bottiglie: "Bottiglie", calici: "Calici", litri: "Litri", fusti: "Fusti (30 litri)", pinte: "Pinte", aperitivi: "Caraffe:", caraffe: "Caraffe", bicchieri: "Bicchieri 0,4 L", totRiga: "Totale", prezzoRiga: "Prezzo", vinoCasa: "Vino del Collio:", litro1: "Bottiglia da 1 litro", vinoBott: "Vino Bottiglia:", birra: "Birra alla spina:",
     food: "Prezzo food", vini: "Prezzo vini", aper: "Prezzo caraffe", torta: "Torta", finale: "Prezzo finale preventivo", conTorta: "Prezzo finale preventivo con torta", finaleTorta: "Prezzo finale con torta", totale: "Prezzo Totale",
-    foodOpt: l => `Prezzo food ${l}`, suppl: e => `Supplemento piatti scelti (+${eurPlain(e).replace(",00", "")} € a persona)`, supplNota: "maggiorazione a persona", finaleOpt: l => `Prezzo finale ${l}`, opz: i => `opzione ${i}`, acconto: "Acconto",
+    foodOpt: l => `Prezzo food ${l}`, suppl: (e, n) => n ? `Supplemento piatti scelti (${eurPlain(e).replace(",00", "")} € × ${n} persone)` : `Supplemento piatti scelti (+${eurPlain(e).replace(",00", "")} € a persona)`, supplNota: "maggiorazione a persona", finaleOpt: l => `Prezzo finale ${l}`, opz: i => `opzione ${i}`, acconto: "Acconto",
     termini: "Termini & Condizioni", allergie: "Allergie e Preferenze Alimentari", firmaCliente: "Cliente", date: dateIT },
   en: { tel: "Phone:", cliente: "Customer:", numero: "Quotation Number", data: "Date:", oggetto: "Subject of Quotation", dataEvento: "Date Event:", inizio: "Start time:", adulti: "Adults", bambini: "Kids", opzione: "Price Option (pp):",
     torte: "Cakes:", torteTxt: e => `We work with a pastry partner who can make any kind of cake<br>with designs or prints at a convenient price of ${e} euros per kg.`, grammi: g => `About ${g} grams per person`, prezzo: "Price",
     bottiglie: "Bottles", calici: "Glasses", litri: "Liters", fusti: "Kegs (30 liters)", pinte: "Pints", aperitivi: "Carafes:", caraffe: "Carafes", bicchieri: "Glasses 0.4 L", totRiga: "Total", prezzoRiga: "Price", vinoCasa: "Collio Wines:", litro1: "1-liter bottle", vinoBott: "Bottled Wines:", birra: "Tap Beers:",
     food: "Food price", vini: "Drinks price", aper: "Carafes price", torta: "Cake", finale: "Final Price Quote", conTorta: "Final Price Quote with cake", finaleTorta: "Final price with cake", totale: "Total Price",
-    foodOpt: l => `Food price ${l}`, suppl: e => `Supplement for chosen dishes (+${eurPlain(e).replace(",00", "")} € per person)`, supplNota: "supplement per person", finaleOpt: l => `Final price ${l}`, opz: i => `option ${i}`, acconto: "Deposit",
+    foodOpt: l => `Food price ${l}`, suppl: (e, n) => n ? `Supplement for chosen dishes (${eurPlain(e).replace(",00", "")} € × ${n} people)` : `Supplement for chosen dishes (+${eurPlain(e).replace(",00", "")} € per person)`, supplNota: "supplement per person", finaleOpt: l => `Final price ${l}`, opz: i => `option ${i}`, acconto: "Deposit",
     termini: "Terms & Conditions", allergie: "Allergies and Dietary Preferences", firmaCliente: "Client", date: dateEN }
 };
 
@@ -1190,6 +1193,7 @@ function renderEditor(){
     <div class="card">
       <h2>Totali</h2>
       <div class="grid">
+        ${(Q.supplScelti || []).length ? field("Persone con il supplemento (vuoto = tutti gli adulti)", "supplPersone", { type: "number" }) : ""}
         ${field("Nota sotto i totali", "nota", { ph: "es. 3 persone intolleranti al lattosio", full: true })}
         <label class="check full"><input type="checkbox" id="f_accNoTorta" data-p="accontoNoTorta" ${Q.accontoNoTorta ? "checked" : ""}> Calcola l'acconto del 50% sul prezzo senza torta</label>
       </div>
@@ -1233,19 +1237,19 @@ function totalRows(q, c){
   const two = q.opzioni.length > 1;
   if (two) {
     q.opzioni.forEach((o, i) => rows.push([T.foodOpt(lc(o.label) || T.opz(i+1)), c.food[i]]));
-    if (c.sup) rows.push([T.suppl(c.supp), c.sup]);
+    if (c.sup) rows.push([T.suppl(c.supp, c.supParz), c.sup]);
     if (c.torta) rows.push([T.torta, c.torta]);
     if (c.aper > 0) rows.push([T.aper, c.aper]);
     if (c.vini > 0) rows.push([T.vini, c.vini]);
     q.opzioni.forEach((o, i) => rows.push([T.finaleOpt(lc(o.label) || T.opz(i+1)), c.finale[i]]));
   } else if (c.bere > 0) {
     rows.push([T.food, c.food[0]]);
-    if (c.sup) rows.push([T.suppl(c.supp), c.sup]);
+    if (c.sup) rows.push([T.suppl(c.supp, c.supParz), c.sup]);
     if (c.aper > 0) rows.push([T.aper, c.aper]);
     if (c.vini > 0) rows.push([T.vini, c.vini]);
     rows.push([c.torta ? T.finaleTorta : T.totale, c.finale[0]]);
   } else {
-    if (c.sup) { rows.push([T.food, c.food[0]]); rows.push([T.suppl(c.supp), c.sup]); }
+    if (c.sup) { rows.push([T.food, c.food[0]]); rows.push([T.suppl(c.supp, c.supParz), c.sup]); }
     rows.push([T.finale, r2(c.finale[0] - c.torta)]);
     if (c.torta) rows.push([T.conTorta, c.finale[0]]);
   }
@@ -1332,7 +1336,7 @@ function quoteEmail(q){
   // calcoli
   out.push(EB("Come abbiamo fatto i calcoli"));
   q.opzioni.forEach((o, i) => out.push(`- Cibo${two ? ` (${o.label || "opzione " + (i + 1)})` : ""}: ${e0(num(o.prezzo))} × ${ad} adulti${bb ? ` + ${e0(num(q.prezzoBambino))} × ${bb} bambini` : ""} = ${eur(c.food[i])}`));
-  if (c.sup) out.push(`- Supplementi dei piatti scelti: ${e0(c.supp)} × ${ad} adulti = ${eur(c.sup)}`);
+  if (c.sup) out.push(`- Supplementi dei piatti scelti: ${e0(c.supp)} × ${c.supParz ? c.supParz + " persone" : ad + " adulti"} = ${eur(c.sup)}`);
   if (c.torta) out.push(`- Torta: circa ${num(q.torta.grammi)} g a persona per ${ad + bb} persone = ${kgFmt(c.kg)} kg × ${e0(num(q.torta.euroKg))} al kg = ${eur(c.torta)}`);
   const drinkLines = [];
   DRINKS.forEach(k => { const w = q[k], d = c.d[k]; if (!w.on || !d.bott) return;
