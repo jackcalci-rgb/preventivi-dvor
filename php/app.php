@@ -1253,7 +1253,12 @@ function renderEditor(){
 }
 
 function totalRows(q, c){
-  const T = L[q.lang || "it"];
+  const T0 = L[q.lang || "it"];
+  // with a custom title, the price row names it ("Prezzo bollicine per il brindisi" instead of "Prezzo vini")
+  const tit = k => (q[k].titolo || "").replace(/:\s*$/, "").trim();
+  const prz = s => `${T0.prezzo} ${lc(s)}`;
+  const vk = ["vinoCasa", "vinoBott", "birra"].filter(k => c.d[k].prezzo > 0);
+  const T = Object.assign({}, T0, { aper: tit("aperitivi") ? prz(tit("aperitivi")) : T0.aper, vini: vk.length === 1 && tit(vk[0]) ? prz(tit(vk[0])) : T0.vini });
   const rows = [];
   const two = q.opzioni.length > 1;
   if (two) {
