@@ -221,9 +221,10 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .d-obj b { font-family: var(--display); font-size: 17px; }
 .d-obj .v { font-size: 13px; }
 .d-qty { display: flex; justify-content: center; gap: 30px; margin-top: 16px; }
-.d-opts { margin-top: 12px; display: flex; flex-direction: column; align-items: center; }
-.d-opt { display: flex; justify-content: center; gap: 10px; }
-.d-opt .p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.d-opts { margin-top: 12px; display: grid; grid-template-columns: auto auto auto; justify-content: center; column-gap: 10px; }
+.d-opt { display: contents; }
+.d-opt .p { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.d-opt .l { text-align: left; }
 .d-menu { margin-top: 30px; display: flex; flex-direction: column; gap: 22px; }
 .d-cake { margin-top: 26px; }
 .d-cake .txt { line-height: 1.35; max-width: 430px; margin-top: 3px; }
@@ -587,6 +588,7 @@ function blankQuote(){
     vinoBott: { on: true, prezzo: 30, incluso: false, righe: [{ nome: "Piedimont Ribolla Metodo Classico 12 mesi", bott: 2, calici: "" }] },
     birra: { on: false, prezzo: 0, incluso: true, righe: [{ nome: "Birra alla spina Pilsner", bott: 1, calici: "" }] },
     aperitivi: { on: false, prezzo: 22, incluso: false, titolo: "", righe: [{ nome: "Caraffa Aperol spritz 1,5 L", bott: 2, calici: "" }] },
+    extra: { on: false, titolo: "", righe: [{ nome: "Affitto del locale in esclusiva", qta: 1, prezzo: 600 }] },
     supplScelti: [], supplCustom: {}, allergeniPag: false, vinoSommelier: false, linkVini: "https://osteriadvor.com/vini.html", lang: "it", acconto: 50, accontoNoTorta: false, accontoLabel: "", accontoFisso: "", nota: "",
     termsKey: "eventi", terms: TERMS.eventi.terms, termsAfter: TERMS.eventi.after, allergie: ALLERGIE
   };
@@ -855,6 +857,7 @@ function perBottle(kind, nome){
 const autoGlasses = (kind, bott, nome) => kind === "aperitivi" ? num(bott) * perBottle(kind, nome) : Math.round(num(bott) * perBottle(kind, nome));
 function calici(row, kind){ return row.calici !== "" && row.calici != null ? num(row.calici) : autoGlasses(kind, row.bott, row.nome); }
 const DRINKS = ["aperitivi", "vinoCasa", "vinoBott", "birra"];
+const EXTRA_VOCI = ["Affitto del locale in esclusiva", "Cocktail classici (gin tonic, americano, negroni…)", "Dj set", "Allestimento e decorazioni a tema"];
 function compute(q){
   const ad = num(q.adulti), bb = num(q.bambini);
   const kids = bb * num(q.prezzoBambino);
@@ -876,10 +879,13 @@ function compute(q){
   const inMenu = new Set(q.sezioni.flatMap(s => s.items.map(i => i.trim())));
   const supp = (q.supplScelti || []).filter(n => inMenu.has(n)).reduce((a, n) => a + supOf(q, n), 0);
   const sup = r2(supp * ad);
-  const finale = food.map(f => r2(f + sup + bere + torta));
+  // altre voci a prezzo fisso (affitto del locale, cocktail, dj…): quantità × prezzo
+  const ex = q.extra && q.extra.on ? q.extra.righe.map(r => ({ nome: r.nome, qta: num(r.qta), prezzo: num(r.prezzo), tot: r2(num(r.qta) * num(r.prezzo)) })).filter(r => r.nome.trim() || r.tot) : [];
+  const extra = r2(ex.reduce((s, r) => s + r.tot, 0));
+  const finale = food.map(f => r2(f + sup + bere + torta + extra));
   const base = q.accontoNoTorta ? finale[0] - torta : finale[0];
   const acconto = r2(base * 0.5); // the deposit is always 50%
-  return { food, kg, torta, d, vini, aper, bere, supp, sup, finale, acconto };
+  return { food, kg, torta, d, vini, aper, bere, supp, sup, ex, extra, finale, acconto };
 }
 
 /* ================= Formatting ================= */
@@ -897,13 +903,13 @@ const L = {
   it: { tel: "Tel.", cliente: "Cliente:", numero: "Numero preventivo", data: "Data", oggetto: "Oggetto Preventivo", dataEvento: "Data Evento", inizio: "Inizio evento: ore", adulti: "Quantità adulti", bambini: "Quantità bambini", opzione: "Opzione:",
     torte: "Torte:", torteTxt: e => `Ci riforniamo da un partner di pasticceria che offre qualsiasi tipo di torta<br>con disegni o stampe a un prezzo vantaggioso di ${e} euro al kg.`, grammi: g => `${g} grammi circa a persona`, prezzo: "Prezzo",
     bottiglie: "Bottiglie", calici: "Calici", litri: "Litri", fusti: "Fusti (30 litri)", pinte: "Pinte", aperitivi: "Caraffe:", caraffe: "Caraffe", bicchieri: "Bicchieri 0,4 L", totRiga: "Totale", prezzoRiga: "Prezzo", vinoCasa: "Vino del Collio:", litro1: "Bottiglia da 1 litro", vinoBott: "Vino Bottiglia:", birra: "Birra alla spina:",
-    food: "Prezzo food", vini: "Prezzo vini", aper: "Prezzo caraffe", torta: "Torta", finale: "Prezzo finale preventivo", conTorta: "Prezzo finale preventivo con torta", finaleTorta: "Prezzo finale con torta", totale: "Prezzo Totale",
+    food: "Prezzo food", vini: "Prezzo vini", aper: "Prezzo caraffe", extra: "Altre voci", qta: "Quantità", torta: "Torta", finale: "Prezzo finale preventivo", conTorta: "Prezzo finale preventivo con torta", finaleTorta: "Prezzo finale con torta", totale: "Prezzo Totale",
     foodOpt: l => `Prezzo food ${l}`, suppl: e => `Supplemento piatti scelti (+${eurPlain(e).replace(",00", "")} € a persona)`, supplNota: "maggiorazione a persona", finaleOpt: l => `Prezzo finale ${l}`, opz: i => `opzione ${i}`, acconto: "Acconto",
     termini: "Termini & Condizioni", allergie: "Allergie e Preferenze Alimentari", firmaCliente: "Cliente", date: dateIT },
   en: { tel: "Phone:", cliente: "Customer:", numero: "Quotation Number", data: "Date:", oggetto: "Subject of Quotation", dataEvento: "Date Event:", inizio: "Start time:", adulti: "Adults", bambini: "Kids", opzione: "Price Option (pp):",
     torte: "Cakes:", torteTxt: e => `We work with a pastry partner who can make any kind of cake<br>with designs or prints at a convenient price of ${e} euros per kg.`, grammi: g => `About ${g} grams per person`, prezzo: "Price",
     bottiglie: "Bottles", calici: "Glasses", litri: "Liters", fusti: "Kegs (30 liters)", pinte: "Pints", aperitivi: "Carafes:", caraffe: "Carafes", bicchieri: "Glasses 0.4 L", totRiga: "Total", prezzoRiga: "Price", vinoCasa: "Collio Wines:", litro1: "1-liter bottle", vinoBott: "Bottled Wines:", birra: "Tap Beers:",
-    food: "Food price", vini: "Drinks price", aper: "Carafes price", torta: "Cake", finale: "Final Price Quote", conTorta: "Final Price Quote with cake", finaleTorta: "Final price with cake", totale: "Total Price",
+    food: "Food price", vini: "Drinks price", aper: "Carafes price", extra: "Other items", qta: "Quantity", torta: "Cake", finale: "Final Price Quote", conTorta: "Final Price Quote with cake", finaleTorta: "Final price with cake", totale: "Total Price",
     foodOpt: l => `Food price ${l}`, suppl: e => `Supplement for chosen dishes (+${eurPlain(e).replace(",00", "")} € per person)`, supplNota: "supplement per person", finaleOpt: l => `Final price ${l}`, opz: i => `option ${i}`, acconto: "Deposit",
     termini: "Terms & Conditions", allergie: "Allergies and Dietary Preferences", firmaCliente: "Client", date: dateEN }
 };
@@ -1189,6 +1195,24 @@ function renderEditor(){
     </div>
 
     <div class="card">
+      <h2>Altre voci</h2>
+      <div class="sect">
+        <div class="row"><label class="check"><input type="checkbox" id="extra_on" data-p="extra.on" ${Q.extra.on ? "checked" : ""}> <b>Voci a prezzo fisso</b></label></div>
+        ${Q.extra.on ? `
+        <div class="row"><label class="f grow" for="extra_t">Titolo nel PDF<input id="extra_t" data-p="extra.titolo" value="${esc(Q.extra.titolo || "")}" placeholder="${esc(L[Q.lang || "it"].extra)}"></label></div>
+        <div class="wine-row wine-head"><span>Voce</span><span>Quantità</span><span>€ cad.</span><span></span></div>
+        ${Q.extra.righe.map((r, ri) => `<div class="wine-row">
+          <input id="extra_n_${ri}" aria-label="Voce" list="dl_extra" data-p="extra.righe.${ri}.nome" value="${esc(r.nome)}">
+          <input id="extra_q_${ri}" aria-label="Quantità" inputmode="decimal" data-p="extra.righe.${ri}.qta" value="${esc(r.qta)}">
+          <input id="extra_p_${ri}" aria-label="Prezzo" inputmode="decimal" data-p="extra.righe.${ri}.prezzo" value="${esc(r.prezzo)}">
+          <button type="button" class="ghost" data-act="xrm" data-i="${ri}" aria-label="Rimuovi riga">✕</button>
+        </div>`).join("")}
+        <div class="row"><button type="button" data-act="xadd">+ Voce</button><span class="hint grow" style="text-align:right">${eur(c.extra)}</span></div>` : ""}
+      </div>
+      <div class="hint">Affitto del locale, cocktail, dj set, allestimenti: quantità × prezzo, sommati al totale e mostrati uno per uno nei totali.</div>
+    </div>
+
+    <div class="card">
       <h2>Totali</h2>
       <div class="grid">
         ${field("Nota sotto i totali", "nota", { ph: "es. 3 persone intolleranti al lattosio", full: true })}
@@ -1222,6 +1246,7 @@ function renderEditor(){
     <datalist id="dl_casa">${WINES_CASA.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
     <datalist id="dl_aper">${APERITIVI.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
     <datalist id="dl_birra">${BEERS.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
+    <datalist id="dl_extra">${EXTRA_VOCI.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
     <datalist id="dl_bott">${WINES_BOTT.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
   `;
   renderTotalsBox(c);
@@ -1229,7 +1254,12 @@ function renderEditor(){
 }
 
 function totalRows(q, c){
-  const T = L[q.lang || "it"];
+  const T0 = L[q.lang || "it"];
+  // with a custom title, the price row names it ("Prezzo bollicine per il brindisi" instead of "Prezzo vini")
+  const tit = k => (q[k].titolo || "").replace(/:\s*$/, "").trim();
+  const prz = s => `${T0.prezzo} ${lc(s)}`;
+  const vk = ["vinoCasa", "vinoBott", "birra"].filter(k => c.d[k].prezzo > 0);
+  const T = Object.assign({}, T0, { aper: tit("aperitivi") ? prz(tit("aperitivi")) : T0.aper, vini: vk.length === 1 && tit(vk[0]) ? prz(tit(vk[0])) : T0.vini });
   const rows = [];
   const two = q.opzioni.length > 1;
   if (two) {
@@ -1238,12 +1268,14 @@ function totalRows(q, c){
     if (c.torta) rows.push([T.torta, c.torta]);
     if (c.aper > 0) rows.push([T.aper, c.aper]);
     if (c.vini > 0) rows.push([T.vini, c.vini]);
+    c.ex.forEach(r => rows.push([r.nome, r.tot]));
     q.opzioni.forEach((o, i) => rows.push([T.finaleOpt(lc(o.label) || T.opz(i+1)), c.finale[i]]));
-  } else if (c.bere > 0) {
+  } else if (c.bere > 0 || c.extra) {
     rows.push([T.food, c.food[0]]);
     if (c.sup) rows.push([T.suppl(c.supp), c.sup]);
     if (c.aper > 0) rows.push([T.aper, c.aper]);
     if (c.vini > 0) rows.push([T.vini, c.vini]);
+    c.ex.forEach(r => rows.push([r.nome, r.tot]));
     rows.push([c.torta ? T.finaleTorta : T.totale, c.finale[0]]);
   } else {
     if (c.sup) { rows.push([T.food, c.food[0]]); rows.push([T.suppl(c.supp), c.sup]); }
@@ -1317,7 +1349,7 @@ function quoteEmail(q){
   out.push(`grazie per averci scelto. Vi mando il preventivo per l'evento "${ogg}"${quando}, per ${ad} ${ad === 1 ? "adulto" : "adulti"}${bb ? ` e ${bb} ${bb === 1 ? "bambino" : "bambini"}` : ""}. In allegato trovate il PDF completo; qui vi faccio un breve riassunto.`, "");
   // menu
   if (two) {
-    out.push("Vi proponiamo due opzioni di menu:");
+    out.push(`Vi proponiamo ${["", "una", "due", "tre", "quattro"][q.opzioni.length] || q.opzioni.length} opzioni di menu:`);
     q.opzioni.forEach((o, i) => out.push(`- ${EB(e0(num(o.prezzo)) + " a persona")}${o.label ? `: ${o.label}` : ""}`));
   } else out.push(`Il menu è a ${EB(e0(num(q.opzioni[0].prezzo)) + " a persona")}${q.opzioni[0].label ? ` (${q.opzioni[0].label})` : ""}.`);
   out.push("");
@@ -1341,6 +1373,7 @@ function quoteEmail(q){
     const unit = k === "aperitivi" ? "caraffe" : k === "birra" ? "fusti" : "bottiglie";
     drinkLines.push(`- ${lab}: ${d.bott} ${unit}${w.incluso ? " (incluso nel prezzo del menu)" : ` × ${e0(num(w.prezzo))} = ${eur(d.prezzo)}`}${d.cal ? `, circa ${d.cal} ${k === "aperitivi" ? "bicchieri" : k === "birra" ? "pinte" : "calici"}` : ""}`); });
   drinkLines.forEach(l => out.push(l));
+  c.ex.forEach(r => out.push(`- ${r.nome}: ${r.qta === 1 ? eur(r.tot) : `${r.qta} × ${e0(r.prezzo)} = ${eur(r.tot)}`}`));
   out.push(`- Il totale è la somma di queste voci; per confermare la data chiediamo un acconto del 50%${!two ? ` (${eur(c.acconto)})` : ""} con bonifico, il resto si salda il giorno dell'evento.`, "");
   if (drinkLines.length || c.bere > 0) {
     out.push(EB("Il bere è sempre conteggiato a consumo.") + " Le quantità di vino, birra e caraffe che trovate nel preventivo sono solo un'indicazione, calcolata in base alla nostra esperienza e al numero di persone: nel conto finale pagherete solo quello che verrà effettivamente bevuto.", "");
@@ -1444,7 +1477,8 @@ function renderDoc(q){
     const t = drinkTable(q, k, c.d[k], T); if (!t) return "";
     const loose = q[k].righe.some(r => /sfus|fuso|tap|spina/i.test(r.nome));
     const sugg = k === "vinoCasa" && isNataleAz(q) ? (q.lang === "en" ? `Recommended: ${NATALE_CALICI} glasses per person` : `Consigliati ${NATALE_CALICI} calici a persona`) : "";
-    const note = (k === "vinoCasa" && !loose) || sugg ? `<div class="d-wnote">${[k === "vinoCasa" && !loose ? T.litro1 : "", sugg].filter(Boolean).join(" · ")}</div>` : "";
+    const perCar = k === "aperitivi" && !q[k].incluso && num(q[k].prezzo) ? (q.lang === "en" ? `${eur(num(q[k].prezzo))} per 1.5 L carafe` : `${eur(num(q[k].prezzo))} a caraffa da 1,5 litri`) : "";
+    const note = (k === "vinoCasa" && !loose) || sugg || perCar ? `<div class="d-wnote">${[k === "vinoCasa" && !loose ? T.litro1 : "", sugg, perCar].filter(Boolean).join(" · ")}</div>` : "";
     const consumo = k !== "birra" && k !== "aperitivi" && !q[k].incluso ? `<div class="d-wnote" style="margin-top:4px">${q.lang === "en" ? "Recommended quantity, charged on consumption: the final bill will only include the wine actually drunk." : "Quantità consigliata, conteggiata a consumo: nel conto finale solo il vino effettivamente bevuto."}</div>` : "";
     return `<div class="d-wine"><div class="k">${esc((q[k].titolo || T[k]).replace(/:\s*$/, ""))}</div>${note}${t}${consumo}</div>`;
   }).join("");
@@ -1474,6 +1508,10 @@ function renderDoc(q){
     ${used.some(s => s.items.some(i => VEG.has(i.trim()) || supOf(q, i))) ? `<div class="d-legend">${used.some(s => s.items.some(i => VEG.has(i.trim()))) ? `<span>${LEAF} ${q.lang === "en" ? "Vegetarian dish" : "Piatto vegetariano"}</span>` : ""}${used.some(s => s.items.some(i => supOf(q, i))) ? `<span><b class="d-suppl" style="margin:0 3px 0 0">${[...new Set(used.flatMap(s => s.items.map(i => supOf(q, i)).filter(Boolean)))].sort((a, b) => a - b).map(v => `+${eurPlain(v).replace(",00", "")} €`).join(" / ")}</b>${T.supplNota}</span>` : ""}</div>` : ""}
     ${cake}
     <div style="margin-top:${q.torta.on ? 8 : 26}px">${drinks}${q.vinoSommelier ? `<div class="d-wine"><div class="k">${q.lang === "en" ? "Wines" : "Vini"}</div><div class="d-wnote" style="font-size:11px;max-width:470px">${esc(sommelierTxt(q))} <span style="font-style:normal;color:#c8432c">${esc((q.linkVini || LINK_VINI).replace(/^https?:\/\//, ""))}</span></div></div>` : ""}</div>
+    ${c.ex.length ? `<div class="d-wine"><div class="k">${esc((q.extra.titolo || T.extra).replace(/:\s*$/, ""))}</div><table class="tbl">
+      <tr class="h"><td></td><td class="c">${T.qta}</td><td class="c">${T.totRiga}</td></tr>
+      ${c.ex.map(r => `<tr><td style="width:250px;white-space:nowrap">${esc(r.nome)}</td><td class="c" style="width:70px">${esc(r.qta)}</td><td class="r" style="width:90px">${eurPlain(r.tot)} €</td></tr>`).join("")}
+    </table></div>` : ""}
     <table class="tbl d-tot">${tot}</table>
     ${q.nota ? `<div class="d-note">${esc(q.nota)}</div>` : ""}
   </div>
@@ -1568,6 +1606,8 @@ editor.addEventListener("click", e => {
   if (a === "rm") Q.sezioni[si].items.splice(ii, 1);
   else if (a === "up") { const it = Q.sezioni[si].items; [it[ii-1], it[ii]] = [it[ii], it[ii-1]]; }
   else if (a === "wadd") Q[b.dataset.w].righe.push({ nome: "", bott: 1, calici: "" });
+  else if (a === "xadd") Q.extra.righe.push({ nome: "", qta: 1, prezzo: 0 });
+  else if (a === "xrm") Q.extra.righe.splice(ii, 1);
   else if (a === "winesugg") nataleVino(Q);
   else if (a === "wrm") Q[b.dataset.w].righe.splice(ii, 1);
   else if (a === "opadd") { Q.opzioni[0].label = Q.opzioni[0].label || "Opzione 1"; Q.opzioni.push({ prezzo: num(Q.opzioni[0].prezzo) + 10, label: "Opzione 2" }); }
