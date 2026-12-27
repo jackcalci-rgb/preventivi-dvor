@@ -1477,7 +1477,8 @@ function renderDoc(q){
     const t = drinkTable(q, k, c.d[k], T); if (!t) return "";
     const loose = q[k].righe.some(r => /sfus|fuso|tap|spina/i.test(r.nome));
     const sugg = k === "vinoCasa" && isNataleAz(q) ? (q.lang === "en" ? `Recommended: ${NATALE_CALICI} glasses per person` : `Consigliati ${NATALE_CALICI} calici a persona`) : "";
-    const note = (k === "vinoCasa" && !loose) || sugg ? `<div class="d-wnote">${[k === "vinoCasa" && !loose ? T.litro1 : "", sugg].filter(Boolean).join(" · ")}</div>` : "";
+    const perCar = k === "aperitivi" && !q[k].incluso && num(q[k].prezzo) ? (q.lang === "en" ? `${eur(num(q[k].prezzo))} per 1.5 L carafe` : `${eur(num(q[k].prezzo))} a caraffa da 1,5 litri`) : "";
+    const note = (k === "vinoCasa" && !loose) || sugg || perCar ? `<div class="d-wnote">${[k === "vinoCasa" && !loose ? T.litro1 : "", sugg, perCar].filter(Boolean).join(" · ")}</div>` : "";
     const consumo = k !== "birra" && k !== "aperitivi" && !q[k].incluso ? `<div class="d-wnote" style="margin-top:4px">${q.lang === "en" ? "Recommended quantity, charged on consumption: the final bill will only include the wine actually drunk." : "Quantità consigliata, conteggiata a consumo: nel conto finale solo il vino effettivamente bevuto."}</div>` : "";
     return `<div class="d-wine"><div class="k">${esc((q[k].titolo || T[k]).replace(/:\s*$/, ""))}</div>${note}${t}${consumo}</div>`;
   }).join("");
